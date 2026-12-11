@@ -1,0 +1,842 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidContact(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'company',
+          'phone',
+          'note',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'company',
+          'phone',
+          'note',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && data.company is string
+        && data.company.size() <= 120
+        && data.phone is string
+        && data.phone.size() <= 40
+        && data.note is string
+        && data.note.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFanaticConfig(f) {
+      return f is map
+        && f.keys().size() == 9
+        && f.keys().hasOnly([
+          'exchangeRate',
+          'tier1Max',
+          'tier1Usd',
+          'tier2Max',
+          'tier2Usd',
+          'tier3Max',
+          'tier3Usd',
+          'tier4RatePer1kUsd',
+          'patchAddonUsd'
+        ])
+        && f.exchangeRate is number && f.exchangeRate >= 0
+        && f.tier1Max is number && f.tier1Max >= 0
+        && f.tier1Usd is number && f.tier1Usd >= 0
+        && f.tier2Max is number && f.tier2Max >= 0
+        && f.tier2Usd is number && f.tier2Usd >= 0
+        && f.tier3Max is number && f.tier3Max >= 0
+        && f.tier3Usd is number && f.tier3Usd >= 0
+        && f.tier4RatePer1kUsd is number && f.tier4RatePer1kUsd >= 0
+        && f.patchAddonUsd is number && f.patchAddonUsd >= 0;
+    }
+
+    function isValidLaserConfig(l) {
+      return l is map
+        && l.keys().size() == 4
+        && l.keys().hasOnly([
+          'dailyLabor8Hr',
+          'dailyDepreciation',
+          'output8Hr',
+          'markupPercent'
+        ])
+        && l.dailyLabor8Hr is number && l.dailyLabor8Hr >= 0
+        && l.dailyDepreciation is number && l.dailyDepreciation >= 0
+        && l.output8Hr is number && l.output8Hr >= 1
+        && l.markupPercent is number && l.markupPercent >= 0;
+    }
+
+    function isValidStandardRates(r) {
+      return r is map
+        && r.keys().size() >= 23 && r.keys().size() <= 24
+        && r.keys().hasAll([
+          'upperThreadRate',
+          'lowerThreadRate',
+          'backingRate',
+          'foamRate',
+          'laborCalcMode',
+          'laborRatePer1kStitches',
+          'workersCount',
+          'dailyWagePerWorker',
+          'machineRpm',
+          'downtimePercent',
+          'manualTimeMinutes',
+          'machineHeads',
+          'workingMinutesPerDay',
+          'overheadMode',
+          'overheadPerPiece',
+          'electricityPerDay',
+          'machinePrice',
+          'depreciationYears',
+          'daysPerYear',
+          'includeDowntimeInDynamic',
+          'markupPercent',
+          'fanatic',
+          'laser'
+        ])
+        && r.keys().hasOnly([
+          'upperThreadRate',
+          'lowerThreadRate',
+          'backingRate',
+          'fusibleBackingRate',
+          'foamRate',
+          'laborCalcMode',
+          'laborRatePer1kStitches',
+          'workersCount',
+          'dailyWagePerWorker',
+          'machineRpm',
+          'downtimePercent',
+          'manualTimeMinutes',
+          'machineHeads',
+          'workingMinutesPerDay',
+          'overheadMode',
+          'overheadPerPiece',
+          'electricityPerDay',
+          'machinePrice',
+          'depreciationYears',
+          'daysPerYear',
+          'includeDowntimeInDynamic',
+          'markupPercent',
+          'fanatic',
+          'laser'
+        ])
+        && r.upperThreadRate is number && r.upperThreadRate >= 0
+        && r.lowerThreadRate is number && r.lowerThreadRate >= 0
+        && r.backingRate is number && r.backingRate >= 0
+        && (!('fusibleBackingRate' in r) || (r.fusibleBackingRate is number && r.fusibleBackingRate >= 0))
+        && r.foamRate is number && r.foamRate >= 0
+        && r.laborCalcMode is string
+        && r.laborCalcMode.size() <= 30
+        && r.laborCalcMode in ['machine_cycle', 'per_1k_fixed']
+        && r.laborRatePer1kStitches is number && r.laborRatePer1kStitches >= 0
+        && r.workersCount is number && r.workersCount >= 0
+        && r.dailyWagePerWorker is number && r.dailyWagePerWorker >= 0
+        && r.machineRpm is number && r.machineRpm >= 0
+        && r.downtimePercent is number && r.downtimePercent >= 0
+        && r.manualTimeMinutes is number && r.manualTimeMinutes >= 0
+        && r.machineHeads is number && r.machineHeads >= 0
+        && r.workingMinutesPerDay is number && r.workingMinutesPerDay >= 0
+        && r.overheadMode is string
+        && r.overheadMode.size() <= 20
+        && r.overheadMode in ['fixed', 'dynamic']
+        && r.overheadPerPiece is number && r.overheadPerPiece >= 0
+        && r.electricityPerDay is number && r.electricityPerDay >= 0
+        && r.machinePrice is number && r.machinePrice >= 0
+        && r.depreciationYears is number && r.depreciationYears >= 1
+        && r.daysPerYear is number && r.daysPerYear >= 1
+        && r.includeDowntimeInDynamic is bool
+        && r.markupPercent is number && r.markupPercent >= 0
+        && isValidFanaticConfig(r.fanatic)
+        && isValidLaserConfig(r.laser);
+    }
+
+    function isValidRatesSnapshotShape(r) {
+      return r is map
+        && r.keys().size() >= 23 && r.keys().size() <= 24
+        && r.keys().hasOnly([
+          'upperThreadRate',
+          'lowerThreadRate',
+          'backingRate',
+          'fusibleBackingRate',
+          'foamRate',
+          'laborCalcMode',
+          'laborRatePer1kStitches',
+          'workersCount',
+          'dailyWagePerWorker',
+          'machineRpm',
+          'downtimePercent',
+          'manualTimeMinutes',
+          'machineHeads',
+          'workingMinutesPerDay',
+          'overheadMode',
+          'overheadPerPiece',
+          'electricityPerDay',
+          'machinePrice',
+          'depreciationYears',
+          'daysPerYear',
+          'includeDowntimeInDynamic',
+          'markupPercent',
+          'fanatic',
+          'laser'
+        ])
+        && r.laborCalcMode is string && r.laborCalcMode in ['machine_cycle', 'per_1k_fixed']
+        && r.overheadMode is string && r.overheadMode in ['fixed', 'dynamic']
+        && r.includeDowntimeInDynamic is bool
+        && r.fanatic is map && r.fanatic.keys().size() == 9
+        && r.laser is map && r.laser.keys().size() == 4;
+    }
+
+    function isValidOrderInput(item) {
+      return item is map
+        && item.keys().hasAll([
+          'id',
+          'orderName',
+          'sizeW',
+          'sizeH',
+          'quantity',
+          'stitches',
+          'workType',
+          'upperThreadYards',
+          'lowerThreadYards',
+          'backingYards',
+          'foamYards'
+        ])
+        && item.keys().hasOnly([
+          'id',
+          'orderName',
+          'sizeW',
+          'sizeH',
+          'sizeCm',
+          'quantity',
+          'stitches',
+          'workType',
+          'upperThreadYards',
+          'lowerThreadYards',
+          'backingYards',
+          'fusibleBackingYards',
+          'foamYards'
+        ])
+        && item.id is string && item.id.size() >= 1 && item.id.size() <= 128
+        && item.orderName is string && item.orderName.size() <= 200
+        && item.sizeW is string && item.sizeW.size() <= 40
+        && item.sizeH is string && item.sizeH.size() <= 40
+        && (!('sizeCm' in item) || (item.sizeCm is string && item.sizeCm.size() <= 40))
+        && item.quantity is number && item.quantity >= 0
+        && item.stitches is number && item.stitches >= 0
+        && item.workType is string && item.workType.size() <= 20
+        && item.workType in ['direct', 'patch', 'laser']
+        && item.upperThreadYards is number && item.upperThreadYards >= 0
+        && item.lowerThreadYards is number && item.lowerThreadYards >= 0
+        && item.backingYards is number && item.backingYards >= 0
+        && (!('fusibleBackingYards' in item) || (item.fusibleBackingYards is number && item.fusibleBackingYards >= 0))
+        && item.foamYards is number && item.foamYards >= 0;
+    }
+
+    function isValidCostBreakdown(b) {
+      return b is map
+        && b.keys().size() == 20
+        && b.keys().hasOnly([
+          'quantity',
+          'stitches',
+          'material',
+          'laborPerPiece',
+          'laborTotalOrder',
+          'effectiveLaborPer1k',
+          'overheadPerPieceApplied',
+          'overheadTotalOrder',
+          'dynamicDailyCapacity',
+          'dailyTotalOverhead',
+          'dailyDepreciation',
+          'dailyLaborCost',
+          'subtotalPerPiece',
+          'subtotalOrder',
+          'markupPerPiece',
+          'markupTotalOrder',
+          'grandTotalOrder',
+          'grandTotalPerPiece',
+          'shares',
+          'fanaticQuote'
+        ])
+        && b.quantity is number
+        && b.stitches is number
+        && b.grandTotalOrder is number
+        && b.grandTotalPerPiece is number
+        && b.material is map
+        && b.material.keys().size() >= 10
+        && b.material.keys().size() <= 12
+        && b.shares is map
+        && b.shares.keys().size() == 4
+        && b.fanaticQuote is map
+        && b.fanaticQuote.keys().size() == 13
+        && b.fanaticQuote.activeTierKey is string
+        && b.fanaticQuote.activeTierKey.size() <= 20
+        && b.fanaticQuote.activeTierKey in ['tier1', 'tier2', 'tier3', 'tier4', 'laser', 'none']
+        && b.fanaticQuote.activeTierLabel is string
+        && b.fanaticQuote.activeTierLabel.size() <= 120
+        && b.fanaticQuote.totalThbPerPiece is number;
+    }
+
+    function isValidConsumptionRollSpec(s) {
+      return s is map
+        && s.keys().size() == 2
+        && s.keys().hasAll(['rollWidthCm', 'rollLengthYards'])
+        && s.keys().hasOnly(['rollWidthCm', 'rollLengthYards'])
+        && s.rollWidthCm is number && s.rollWidthCm > 0
+        && s.rollLengthYards is number && s.rollLengthYards > 0;
+    }
+
+    function isValidConsumptionRollSettings(rs) {
+      return rs is map
+        && rs.keys().size() == 3
+        && rs.keys().hasAll(['stabilizer', 'fusibleInterlining', 'puffFoam'])
+        && rs.keys().hasOnly(['stabilizer', 'fusibleInterlining', 'puffFoam'])
+        && isValidConsumptionRollSpec(rs.stabilizer)
+        && isValidConsumptionRollSpec(rs.fusibleInterlining)
+        && isValidConsumptionRollSpec(rs.puffFoam);
+    }
+
+    function isValidUserSettings(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'rates',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'rates',
+          'rollSettings',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && isValidStandardRates(data.rates)
+        && (!('rollSettings' in data) || isValidConsumptionRollSettings(data.rollSettings))
+        && (!('updatedAtMs' in data) || (data.updatedAtMs is number && data.updatedAtMs >= 0))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppStandardSettings(data) {
+      return data.keys().hasAll([
+          'settingKey',
+          'updatedByUid',
+          'updatedAtMs',
+          'rates',
+          'rollSettings',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'settingKey',
+          'updatedByUid',
+          'updatedAtMs',
+          'rates',
+          'rollSettings',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.settingKey is string
+        && data.settingKey == 'standard'
+        && data.updatedByUid is string
+        && data.updatedByUid.size() <= 128
+        && data.updatedByUid == request.auth.uid
+        && data.updatedAtMs is number && data.updatedAtMs >= 0
+        && isValidStandardRates(data.rates)
+        && isValidConsumptionRollSettings(data.rollSettings)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCalculation(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'createdAtIso',
+          'items',
+          'ratesSnapshot',
+          'breakdown',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'createdAtIso',
+          'items',
+          'ratesSnapshot',
+          'breakdown',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.createdAtIso is string
+        && data.createdAtIso.size() >= 1
+        && data.createdAtIso.size() <= 40
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 50
+        && isValidOrderInput(data.items[0])
+        && isValidRatesSnapshotShape(data.ratesSnapshot)
+        && isValidCostBreakdown(data.breakdown)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuotationItem(item) {
+      return item is map
+        && item.keys().hasAll([
+          'id',
+          'no',
+          'style',
+          'option',
+          'itemMa',
+          'typePanton',
+          'colors',
+          'sizeCm',
+          'stitches',
+          'usdPrice',
+          'thbPrice'
+        ])
+        && item.keys().hasOnly([
+          'id',
+          'no',
+          'style',
+          'option',
+          'itemMa',
+          'typePanton',
+          'colors',
+          'sizeCm',
+          'stitches',
+          'usdPrice',
+          'thbPrice'
+        ])
+        && item.id is string && item.id.size() >= 1 && item.id.size() <= 128
+        && item.no is number && item.no >= 0
+        && item.style is string && item.style.size() <= 120
+        && item.option is string && item.option.size() <= 1000
+        && item.itemMa is string && item.itemMa.size() <= 500
+        && item.typePanton is string && item.typePanton.size() <= 500
+        && item.colors is list && item.colors.size() >= 1 && item.colors.size() <= 30
+        && item.sizeCm is string && item.sizeCm.size() <= 60
+        && item.stitches is number && item.stitches >= 0
+        && item.usdPrice is number && item.usdPrice >= 0
+        && item.thbPrice is number && item.thbPrice >= 0;
+    }
+
+    function isValidQuotation(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'savedAtIso',
+          'dateText',
+          'attn',
+          'referenceCode',
+          'notes',
+          'issuerName',
+          'exchangeRate',
+          'totalUsd',
+          'totalThb',
+          'hasSampleImage',
+          'artworkImageCount',
+          'items',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'savedAtIso',
+          'dateText',
+          'attn',
+          'referenceCode',
+          'notes',
+          'issuerName',
+          'exchangeRate',
+          'totalUsd',
+          'totalThb',
+          'hasSampleImage',
+          'artworkImageCount',
+          'items',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.savedAtIso is string
+        && data.savedAtIso.size() >= 1
+        && data.savedAtIso.size() <= 40
+        && data.dateText is string && data.dateText.size() <= 60
+        && data.attn is string && data.attn.size() <= 120
+        && data.referenceCode is string && data.referenceCode.size() <= 120
+        && data.notes is string && data.notes.size() <= 2000
+        && data.issuerName is string && data.issuerName.size() <= 120
+        && data.exchangeRate is number && data.exchangeRate >= 0
+        && data.totalUsd is number && data.totalUsd >= 0
+        && data.totalThb is number && data.totalThb >= 0
+        && data.hasSampleImage is bool
+        && data.artworkImageCount is number && data.artworkImageCount >= 0 && data.artworkImageCount <= 50
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 50
+        && isValidQuotationItem(data.items[0])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConsumptionMaterial(m) {
+      return m is map
+        && m.keys().size() >= 8
+        && m.keys().size() <= 15
+        && m.enabled is bool
+        && m.calcMode is string
+        && m.calcMode.size() <= 20
+        && m.calcMode in ['by_size', 'by_pieces', 'by_yds']
+        && m.rollWidthCm is number && m.rollWidthCm >= 0
+        && m.marginCm is number && m.marginCm >= 0
+        && m.allowRotate is bool
+        && m.extraPercent is number && m.extraPercent >= 0;
+    }
+
+    function isValidConsumptionColor(c) {
+      return c is map
+        && c.keys().size() >= 3
+        && c.keys().size() <= 6
+        && c.id is string && c.id.size() >= 1 && c.id.size() <= 128
+        && c.colorName is string && c.colorName.size() <= 800
+        && c.threadMetersBase is number && c.threadMetersBase >= 0
+        && c.coneMeters is number && c.coneMeters >= 1;
+    }
+
+    function isValidConsumptionItem(item) {
+      return item is map
+        && item.keys().size() >= 14
+        && item.keys().size() <= 22
+        && item.id is string && item.id.size() >= 1 && item.id.size() <= 128
+        && item.no is number && item.no >= 0
+        && item.positionLabel is string && item.positionLabel.size() <= 480
+        && item.style is string && item.style.size() <= 800
+        && item.artworkName is string && item.artworkName.size() <= 480
+        && item.artworkWidthCm is number && item.artworkWidthCm >= 0
+        && item.artworkHeightCm is number && item.artworkHeightCm >= 0
+        && item.artworkSizeText is string && item.artworkSizeText.size() <= 800
+        && item.hasGraphicImage is bool
+        && item.colors is list && item.colors.size() >= 1 && item.colors.size() <= 40
+        && isValidConsumptionColor(item.colors[0])
+        && item.threadExtraPercent is number && item.threadExtraPercent >= 0
+        && item.bobbinThreadMetersBase is number && item.bobbinThreadMetersBase >= 0
+        && item.bobbinExtraPercent is number && item.bobbinExtraPercent >= 0
+        && isValidConsumptionMaterial(item.stabilizer)
+        && isValidConsumptionMaterial(item.fusibleInterlining)
+        && isValidConsumptionMaterial(item.puffFoam)
+        && item.orderQuantity is number && item.orderQuantity >= 0;
+    }
+
+    function isValidConsumption(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'savedAtIso',
+          'docTitle',
+          'dateText',
+          'customerName',
+          'referenceCode',
+          'preparedBy',
+          'notes',
+          'hasGraphicImages',
+          'graphicImageCount',
+          'items',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'savedAtIso',
+          'docTitle',
+          'dateText',
+          'customerName',
+          'referenceCode',
+          'preparedBy',
+          'notes',
+          'hasGraphicImages',
+          'graphicImageCount',
+          'items',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == request.auth.uid
+        && data.savedAtIso is string
+        && data.savedAtIso.size() >= 1
+        && data.savedAtIso.size() <= 60
+        && data.docTitle is string && data.docTitle.size() <= 480
+        && data.dateText is string && data.dateText.size() <= 240
+        && data.customerName is string && data.customerName.size() <= 480
+        && data.referenceCode is string && data.referenceCode.size() <= 480
+        && data.preparedBy is string && data.preparedBy.size() <= 480
+        && data.notes is string && data.notes.size() <= 8000
+        && data.hasGraphicImages is bool
+        && data.graphicImageCount is number && data.graphicImageCount >= 0 && data.graphicImageCount <= 50
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 50
+        && isValidConsumptionItem(data.items[0])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /contacts/{contactId} {
+      allow get: if isVerifiedUser()
+        && isValidId(contactId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(contactId)
+        && isValidContact(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(contactId)
+        && isValidContact(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'company',
+          'phone',
+          'note',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(contactId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /userSettings/{userId} {
+      allow get: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && (resource == null || existing().ownerId == request.auth.uid);
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserSettings(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserSettings(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'rates',
+          'rollSettings',
+          'updatedAtMs',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /appSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'standard';
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(settingId)
+        && settingId == 'standard'
+        && isValidAppStandardSettings(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(settingId)
+        && settingId == 'standard'
+        && isValidAppStandardSettings(incoming())
+        && incoming().settingKey == existing().settingKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'rates',
+          'rollSettings',
+          'updatedAtMs',
+          'updatedByUid',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    match /calculations/{calcId} {
+      allow get: if isVerifiedUser()
+        && isValidId(calcId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(calcId)
+        && isValidCalculation(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(calcId)
+        && isValidCalculation(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdAtIso == existing().createdAtIso
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'items',
+          'ratesSnapshot',
+          'breakdown',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(calcId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /quotations/{quotationId} {
+      allow get: if isVerifiedUser()
+        && isValidId(quotationId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(quotationId)
+        && isValidQuotation(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(quotationId)
+        && isValidQuotation(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'savedAtIso',
+          'dateText',
+          'attn',
+          'referenceCode',
+          'notes',
+          'issuerName',
+          'exchangeRate',
+          'totalUsd',
+          'totalThb',
+          'hasSampleImage',
+          'artworkImageCount',
+          'items',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(quotationId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /consumptions/{consumptionId} {
+      allow get: if isVerifiedUser()
+        && isValidId(consumptionId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(consumptionId)
+        && isValidConsumption(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(consumptionId)
+        && isValidConsumption(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'savedAtIso',
+          'docTitle',
+          'dateText',
+          'customerName',
+          'referenceCode',
+          'preparedBy',
+          'notes',
+          'hasGraphicImages',
+          'graphicImageCount',
+          'items',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(consumptionId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

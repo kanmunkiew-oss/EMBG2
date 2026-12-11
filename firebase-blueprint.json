@@ -1,0 +1,410 @@
+{
+  "entities": {
+    "Contact": {
+      "title": "Contact",
+      "description": "Saved customer contact person used for the Quotation Attn: field.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the contact owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Contact person full name or nickname for Attn:."
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Company, brand, or factory name."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Contact telephone number."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Additional notes for this contact."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "company",
+        "phone",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User-owned standard production rates, machine parameters, Fanatic customer tiers, Laser rates, and roll settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the settings owner."
+        },
+        "rates": {
+          "type": "object",
+          "description": "StandardRates configuration map (material, labor, machine specs, overhead, markup, fanatic, laser)."
+        },
+        "rollSettings": {
+          "type": "object",
+          "description": "ConsumptionRollSettings map for stabilizer, fusibleInterlining, and puffFoam roll dimensions."
+        },
+        "updatedAtMs": {
+          "type": "number",
+          "description": "Client epoch millisecond timestamp of the latest modification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "rates",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppStandardSettings": {
+      "title": "AppStandardSettings",
+      "description": "Shared real-time standard production rates and consumption roll specs readable even before login.",
+      "type": "object",
+      "properties": {
+        "settingKey": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Fixed identifier ('standard') for the shared standard configuration document."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the latest verified user who saved the shared standard settings."
+        },
+        "updatedAtMs": {
+          "type": "number",
+          "description": "Client epoch millisecond timestamp of the latest modification."
+        },
+        "rates": {
+          "type": "object",
+          "description": "StandardRates configuration map."
+        },
+        "rollSettings": {
+          "type": "object",
+          "description": "ConsumptionRollSettings configuration map."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp."
+        }
+      },
+      "required": [
+        "settingKey",
+        "updatedByUid",
+        "updatedAtMs",
+        "rates",
+        "rollSettings",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Calculation": {
+      "title": "Calculation",
+      "description": "Saved order calculation record including order rows, snapshot of standard rates, and computed cost breakdown.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the calculation owner."
+        },
+        "createdAtIso": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "ISO-8601 timestamp string displayed in history."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of OrderInputs rows (1 to 50 rows)."
+        },
+        "ratesSnapshot": {
+          "type": "object",
+          "description": "Snapshot of StandardRates active at the time of calculation."
+        },
+        "breakdown": {
+          "type": "object",
+          "description": "Combined CostBreakdown including material, labor, overhead, markup, and Fanatic quote summary."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "createdAtIso",
+        "items",
+        "ratesSnapshot",
+        "breakdown",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Quotation": {
+      "title": "Quotation",
+      "description": "Saved quotation metadata, line items, and attachment summary (images are stored locally in browser IndexedDB).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the quotation owner."
+        },
+        "savedAtIso": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "ISO-8601 timestamp string displayed in history."
+        },
+        "dateText": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Quotation display date string."
+        },
+        "attn": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Customer attention / contact person name."
+        },
+        "referenceCode": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Order or style reference code."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Additional job specifications and quotation notes."
+        },
+        "issuerName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Quotation issuer name."
+        },
+        "exchangeRate": {
+          "type": "number",
+          "description": "THB/USD exchange rate used for the quotation."
+        },
+        "totalUsd": {
+          "type": "number",
+          "description": "Total USD sum across quotation items."
+        },
+        "totalThb": {
+          "type": "number",
+          "description": "Total THB sum across quotation items."
+        },
+        "hasSampleImage": {
+          "type": "boolean",
+          "description": "Whether a garment sample image was attached on the originating browser."
+        },
+        "artworkImageCount": {
+          "type": "number",
+          "description": "Number of artwork images attached on the originating browser."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of QuotationItem rows (1 to 50 rows)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "savedAtIso",
+        "dateText",
+        "attn",
+        "referenceCode",
+        "notes",
+        "issuerName",
+        "exchangeRate",
+        "totalUsd",
+        "totalThb",
+        "hasSampleImage",
+        "artworkImageCount",
+        "items",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Consumption": {
+      "title": "Consumption",
+      "description": "Saved embroidery consumption sheet including thread, bobbin, stabilizer, fusible interlining, 3D puff foam, per-material WxH dimensions, roll width and roll length yield settings, and percentage buffers.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the consumption owner."
+        },
+        "savedAtIso": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "ISO-8601 timestamp string displayed in history."
+        },
+        "docTitle": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Consumption sheet title."
+        },
+        "dateText": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Consumption sheet display date string."
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Customer or brand name."
+        },
+        "referenceCode": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Order or reference code."
+        },
+        "preparedBy": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Prepared by staff name."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Additional consumption notes."
+        },
+        "hasGraphicImages": {
+          "type": "boolean",
+          "description": "Whether graphic artwork images were attached locally."
+        },
+        "graphicImageCount": {
+          "type": "number",
+          "description": "Count of graphic artwork images attached locally."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ConsumptionItem rows (1 to 50 rows)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "savedAtIso",
+        "docTitle",
+        "dateText",
+        "customerName",
+        "referenceCode",
+        "preparedBy",
+        "notes",
+        "hasGraphicImages",
+        "graphicImageCount",
+        "items",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/contacts/{contactId}": {
+      "schema": {
+        "$ref": "#/entities/Contact"
+      },
+      "description": "User-owned directory of customer contact persons for Quotation Attn: lookup."
+    },
+    "/userSettings/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserSettings"
+      },
+      "description": "Per-user standard costing rates and machine parameters synced across devices."
+    },
+    "/calculations/{calcId}": {
+      "schema": {
+        "$ref": "#/entities/Calculation"
+      },
+      "description": "User-owned history of saved embroidery and laser cost calculations."
+    },
+    "/quotations/{quotationId}": {
+      "schema": {
+        "$ref": "#/entities/Quotation"
+      },
+      "description": "User-owned history of issued quotations for retroactive viewing and printing."
+    },
+    "/consumptions/{consumptionId}": {
+      "schema": {
+        "$ref": "#/entities/Consumption"
+      },
+      "description": "User-owned history of embroidery material consumption calculations."
+    },
+    "/appSettings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/AppStandardSettings"
+      },
+      "description": "Shared standard production parameters and roll settings synced in real time across logged-in and non-logged-in sessions."
+    }
+  }
+}
