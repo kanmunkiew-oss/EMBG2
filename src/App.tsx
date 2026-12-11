@@ -702,7 +702,18 @@ export default function App() {
       await signInWithPopup(auth, googleProvider);
       showNotice('เชื่อมต่อฐานข้อมูล Google Cloud แล้ว');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'ไม่สามารถเข้าสู่ระบบ Google ได้';
+      const code = (err as { code?: string } | null)?.code;
+      const host = window.location.hostname;
+      const isNetlifyDeployUrl = host.endsWith('.netlify.app') && host.includes('--');
+      const mainHost = isNetlifyDeployUrl ? host.split('--').pop() : host;
+      const msg =
+        code === 'auth/unauthorized-domain'
+          ? isNetlifyDeployUrl
+            ? `ลิงก์ ${host} เป็นลิงก์ชั่วคราวของ deploy นี้ จึงล็อกอิน Google ไม่ได้ — กรุณาเปิดเว็บที่ https://${mainHost} แทน (และตรวจว่าได้เพิ่ม ${mainHost} ใน Firebase Console › Authentication › Settings › Authorized domains แล้ว)`
+            : `โดเมน ${host} ยังไม่ได้รับอนุญาตใน Firebase — เพิ่มโดเมนนี้ที่ Firebase Console › Authentication › Settings › Authorized domains แล้วลองใหม่`
+          : err instanceof Error
+            ? err.message
+            : 'ไม่สามารถเข้าสู่ระบบ Google ได้';
       setContactsError(msg);
       setSettingsError(msg);
       setHistoryError(msg);
